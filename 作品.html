@@ -1,0 +1,1358 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品置き場</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f7f7f7;
+  color: #333;
+  font-family: sans-serif;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 17px;
+  background: #333;
+  color: white;
+  font-size: 14px;
+}
+button:hover { opacity: .8; }
+button:disabled { opacity: .5; cursor: wait; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 6%;
+  background: white;
+  border-bottom: 1px solid #eee;
+}
+header h1 { margin: 0; font-size: 23px; }
+
+main {
+  max-width: 1100px;
+  margin: 45px auto;
+  padding: 0 25px;
+}
+
+#works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(230px,1fr));
+  gap: 22px;
+}
+
+.work {
+  position: relative;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #eee;
+  transition: .2s;
+}
+.work:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 18px #00000012;
+}
+.work img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+  background: #eee;
+}
+.work-info { padding: 17px; }
+.work h3 { margin: 0; font-size: 17px; }
+.work p {
+  font-size: 13px;
+  color: #999;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow: hidden;
+  max-height: 40px;
+}
+.work.private-work { background: #eee; }
+.work.private-work img { filter: brightness(.92); }
+
+.work-lock {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #222d;
+  color: white;
+  font-size: 21px;
+  pointer-events: none;
+}
+
+#empty {
+  color: #aaa;
+  text-align: center;
+  padding: 70px 10px;
+}
+
+/* プレビュー画面 */
+#preview {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #f7f7f7;
+  overflow-y: auto;
+}
+
+.preview-header {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid #eee;
+  padding: 15px 5%;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-content {
+  max-width: 850px;
+  margin: 40px auto 100px;
+  padding: 0 25px;
+}
+
+/* 非公開作品のプレビューは小さくする */
+#preview.private-preview .preview-content {
+  max-width: 620px;
+  margin-top: 25px;
+}
+
+#previewImage {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  background: white;
+  border-radius: 10px;
+  margin-bottom: 30px;
+}
+
+#preview.private-preview #previewImage {
+  max-height: 280px;
+  margin-bottom: 20px;
+}
+
+#previewTitle {
+  font-size: 30px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin-bottom: 25px;
+}
+
+#preview.private-preview #previewTitle {
+  font-size: 24px;
+}
+
+.preview-summary {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 25px;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.preview-summary h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+#previewOverview {
+  margin: 0;
+  color: #555;
+}
+
+.article-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 25px;
+  padding: 17px 20px;
+  background: #333;
+  color: white;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+.edit-preview-button {
+  margin-top: 12px;
+  width: 100%;
+  background: #777;
+}
+
+/* 記事画面 */
+#article {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: white;
+  overflow-y: auto;
+}
+
+.article-header {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid #eee;
+  padding: 15px 5%;
+  z-index: 2;
+}
+
+.article-content {
+  max-width: 850px;
+  margin: 45px auto 100px;
+  padding: 0 25px;
+}
+
+.article-content h1 {
+  font-size: 32px;
+  line-height: 1.5;
+  margin-bottom: 35px;
+  overflow-wrap: anywhere;
+}
+
+#articleBody {
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#articleBody img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 25px auto;
+}
+
+#articleBody h2 { margin-top: 40px; }
+#articleBody p { margin: .5em 0; }
+#articleBody a { color: #2676bb; }
+
+/* 編集画面 */
+#editor {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #f7f7f7;
+  z-index: 10;
+  overflow-y: auto;
+}
+
+.editor-inner {
+  max-width: 850px;
+  margin: 30px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 12px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  font-size: 15px;
+  margin: 8px 0 20px;
+  font-family: sans-serif;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.7;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+#thumbnailPreview {
+  width: 220px;
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  display: none;
+  margin: 10px 0 20px;
+  background: #eee;
+}
+
+#editorList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 25px;
+}
+
+#editorList button { background: #777; }
+#editorList button.selected { background: #2676bb; }
+
+#bodyEditor {
+  min-height: 400px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  outline: none;
+  line-height: 1.5;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+#bodyEditor:focus { border-color: #888; }
+
+#bodyEditor:empty:before {
+  content: "ここに記事を書いてください。文章の途中に画像も挿入できます。";
+  color: #aaa;
+}
+
+#bodyEditor img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 15px auto;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+.toolbar button { background: #777; }
+
+.editor-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.cancel { background: #888; }
+.delete { background: #c44; }
+
+#saveStatus {
+  color: #777;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+@media(max-width:600px) {
+  header { padding: 18px; }
+  main { margin: 30px auto; }
+  .editor-inner { margin: 10px; padding: 18px; }
+  .article-content { margin-top: 30px; }
+  .article-content h1 { font-size: 25px; }
+  .preview-content { margin-top: 25px; }
+  #previewTitle { font-size: 25px; }
+  .preview-summary { padding: 18px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>作品</h1>
+  <button onclick="openEditor()">編集</button>
+</header>
+
+<main>
+  <h2>作品一覧</h2>
+  <div id="works"></div>
+  <div id="empty">まだ作品がありません</div>
+</main>
+
+<!-- プレビュー画面 -->
+<section id="preview">
+  <div class="preview-header">
+    <button class="cancel" onclick="closePreview()">← 戻る</button>
+  </div>
+
+  <div class="preview-content">
+    <img id="previewImage" alt="作品画像">
+    <h1 id="previewTitle"></h1>
+
+    <div class="preview-summary">
+      <h2>作品概要</h2>
+      <p id="previewOverview"></p>
+
+      <button class="article-link" onclick="openPreviewArticle()">
+        <span>記事を読む</span>
+        <span>→</span>
+      </button>
+
+      <button class="edit-preview-button" onclick="editPreviewWork()">
+        この記事を編集
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- 記事画面 -->
+<section id="article">
+  <div class="article-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <button class="cancel" onclick="closeArticle()">← 戻る</button>
+    <button class="delete" onclick="deleteArticle()">記事を削除</button>
+  </div>
+
+  <div class="article-content">
+    <h1 id="articleTitle"></h1>
+    <div id="articleBody"></div>
+  </div>
+</section>
+
+<!-- 編集画面 -->
+<section id="editor">
+  <div class="editor-inner">
+    <h2>作品編集</h2>
+
+    <label>登録済み作品</label>
+    <div id="editorList"></div>
+
+    <button onclick="newWork()" class="cancel">＋ 新しい作品</button>
+
+    <hr style="margin:25px 0;border:0;border-top:1px solid #eee">
+
+    <label>作品タイトル</label>
+    <input id="titleInput" placeholder="作品タイトル">
+
+    <label for="visibilitySelect">公開設定</label>
+    <select id="visibilitySelect" onchange="handleVisibilityChange()" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:7px;font-size:15px;margin:8px 0 20px">
+      <option value="public">公開</option>
+      <option value="private">非公開（共通パスワードが必要）</option>
+    </select>
+
+    <label>サムネイル画像（1枚最大1MB）</label>
+    <input type="file" id="thumbnailFile" accept="image/*">
+    <img id="thumbnailPreview" alt="サムネイルプレビュー">
+
+    <label>作品概要</label>
+    <textarea id="overviewInput" placeholder="作品の内容や特徴などを入力してください"></textarea>
+
+    <hr style="margin:25px 0;border:0;border-top:1px solid #eee">
+
+    <h3>記事本文</h3>
+    <p style="font-size:13px;color:#888">
+      文章を書いたり、画像を途中に挿入したりできます。
+      画像は自動で圧縮されます。
+    </p>
+
+    <div class="toolbar">
+      <button onclick="formatText('bold')">太字</button>
+      <button onclick="formatText('h2')">見出し</button>
+      <button onclick="formatText('p')">本文</button>
+      <button onclick="insertImage()">画像を挿入</button>
+    </div>
+
+    <div id="bodyEditor" contenteditable="true"></div>
+
+    <label style="margin-top:20px">本文に追加する画像（1枚最大1MB）</label>
+    <input type="file" id="bodyImageFile" accept="image/*" multiple>
+
+    <p style="font-size:13px;color:#888">
+      1作品に保存できる画像の合計は最大6MBです。
+    </p>
+
+    <div class="editor-buttons">
+      <button id="saveButton" onclick="saveWork()">保存</button>
+      <button onclick="deleteWork()" class="delete">削除</button>
+      <button onclick="closeEditor()" class="cancel">終了</button>
+    </div>
+
+    <div id="saveStatus"></div>
+  </div>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<script>
+// =====================================
+// Firebase設定
+// =====================================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBeBq025YbCEJcSVKtG2vIsSAeWR4q28n8",
+  authDomain: "challenge-60469.firebaseapp.com",
+  databaseURL: "https://challenge-60469-default-rtdb.firebaseio.com",
+  projectId: "challenge-60469",
+  storageBucket: "challenge-60469.firebasestorage.app",
+  messagingSenderId: "777844108456",
+  appId: "1:777844108456:web:b411349c93e4af196ea69d",
+  measurementId: "G-RRSZG2H90K"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const database = firebase.database();
+const worksRef = database.ref("portfolioWorks");
+
+// =====================================
+// 設定
+// =====================================
+
+const MAX_IMAGE_SIZE = 1 * 1024 * 1024;
+const MAX_WORK_IMAGE_SIZE = 6 * 1024 * 1024;
+const SHARED_PASSWORD = "1234";
+
+let works = [];
+let currentId = null;
+let thumbnailData = "";
+let currentPreviewId = null;
+let savedRange = null;
+
+const bodyEditor = document.getElementById("bodyEditor");
+
+// =====================================
+// パスワード確認
+// =====================================
+
+function checkPassword(message) {
+  const password = prompt(message);
+
+  if (password === SHARED_PASSWORD) {
+    return true;
+  }
+
+  if (password !== null) {
+    alert("パスワードが違います");
+  }
+
+  return false;
+}
+
+// =====================================
+// Firebaseから作品を読み込む
+// =====================================
+
+worksRef.on("value", snapshot => {
+  const data = snapshot.val() || {};
+
+  works = Object.entries(data).map(([id, work]) => ({
+    ...work,
+    id
+  }));
+
+  works.sort((a, b) =>
+    (b.updatedAt || b.createdAt || 0) -
+    (a.updatedAt || a.createdAt || 0)
+  );
+
+  renderWorks();
+  renderEditorList();
+
+}, error => {
+  console.error(error);
+  alert("作品データを読み込めませんでした。Firebaseのルールを確認してください。");
+});
+
+// =====================================
+// 作品一覧
+// =====================================
+
+function renderWorks() {
+  const area = document.getElementById("works");
+  area.innerHTML = "";
+
+  document.getElementById("empty").style.display =
+    works.length ? "none" : "block";
+
+  works.forEach(work => {
+    const isPrivate = work.visibility === "private";
+
+    const card = document.createElement("div");
+    card.className = isPrivate ? "work private-work" : "work";
+    card.onclick = () => showPreview(work.id);
+
+    if (work.thumbnail) {
+      const img = document.createElement("img");
+      img.src = work.thumbnail;
+      img.alt = work.title || "作品画像";
+      card.appendChild(img);
+    }
+
+    const info = document.createElement("div");
+    info.className = "work-info";
+
+    const title = document.createElement("h3");
+    title.textContent = work.title || "タイトルなし";
+
+    const description = document.createElement("p");
+    description.textContent =
+      work.overview || work.summary || "作品を見る";
+
+    info.append(title, description);
+    card.appendChild(info);
+
+    if (isPrivate) {
+      const lock = document.createElement("div");
+      lock.className = "work-lock";
+      lock.textContent = "🔒";
+      card.appendChild(lock);
+    }
+
+    area.appendChild(card);
+  });
+}
+
+// =====================================
+// 公開設定の変更
+// =====================================
+
+function handleVisibilityChange() {
+  const select = document.getElementById("visibilitySelect");
+  const work = works.find(item => item.id === currentId);
+  const oldVisibility = work?.visibility || "public";
+
+  if (oldVisibility === select.value) return;
+
+  if (!checkPassword("公開設定を変更するためのパスワードを入力してください")) {
+    select.value = oldVisibility;
+  }
+}
+
+// =====================================
+// プレビュー画面
+// =====================================
+
+function showPreview(id) {
+  const work = works.find(w => w.id === id);
+  if (!work) return;
+
+  currentPreviewId = id;
+
+  const preview = document.getElementById("preview");
+  const image = document.getElementById("previewImage");
+
+  // 非公開作品の場合だけ小さいプレビューにする
+  preview.classList.toggle(
+    "private-preview",
+    work.visibility === "private"
+  );
+
+  if (work.thumbnail) {
+    image.src = work.thumbnail;
+    image.style.display = "block";
+  } else {
+    image.removeAttribute("src");
+    image.style.display = "none";
+  }
+
+  document.getElementById("previewTitle").textContent =
+    work.title || "";
+
+  document.getElementById("previewOverview").textContent =
+    work.overview || "作品概要はまだ登録されていません。";
+
+  preview.style.display = "block";
+  preview.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+
+function closePreview() {
+  document.getElementById("preview").style.display = "none";
+  document.body.style.overflow = "";
+  currentPreviewId = null;
+}
+
+// =====================================
+// 記事を読む
+// =====================================
+
+function openPreviewArticle() {
+  if (!currentPreviewId) return;
+
+  const work = works.find(w => w.id === currentPreviewId);
+  if (!work) return;
+
+  // 非公開作品は「記事を読む」を押したときだけ確認
+  if (
+    work.visibility === "private" &&
+    !checkPassword("この記事を読むためのパスワードを入力してください")
+  ) {
+    // パスワードが違ってもプレビュー画面を維持する
+    document.getElementById("preview").style.display = "block";
+    return;
+  }
+
+  document.getElementById("preview").style.display = "none";
+  showArticle(currentPreviewId);
+}
+
+// =====================================
+// プレビューから編集
+// =====================================
+
+function editPreviewWork() {
+  if (!currentPreviewId) return;
+
+  const id = currentPreviewId;
+
+  // 既存作品の編集にはパスワードが必要
+  if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
+    // 間違えた場合もプレビュー画面に戻れる
+    document.getElementById("preview").style.display = "block";
+    return;
+  }
+
+  currentId = id;
+
+  document.getElementById("preview").style.display = "none";
+  document.getElementById("editor").style.display = "block";
+
+  editWork(id, true);
+}
+
+// =====================================
+// 記事画面
+// =====================================
+
+function showArticle(id) {
+  const work = works.find(w => w.id === id);
+  if (!work) return;
+
+  document.getElementById("articleTitle").textContent =
+    work.title || "";
+
+  document.getElementById("articleBody").innerHTML =
+    work.content || "";
+
+  document.getElementById("article").style.display = "block";
+  document.getElementById("article").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+
+function closeArticle() {
+  document.getElementById("article").style.display = "none";
+
+  if (currentPreviewId) {
+    document.getElementById("preview").style.display = "block";
+    document.getElementById("preview").scrollTop = 0;
+    document.body.style.overflow = "hidden";
+  } else {
+    document.body.style.overflow = "";
+  }
+}
+
+// =====================================
+// 記事削除
+// =====================================
+
+async function deleteArticle() {
+  if (!currentPreviewId) return;
+
+  if (!checkPassword("記事を削除するためのパスワードを入力してください")) {
+    return;
+  }
+
+  if (!confirm("この記事を完全に削除しますか？この操作は取り消せません。")) {
+    return;
+  }
+
+  try {
+    await worksRef.child(currentPreviewId).remove();
+
+    document.getElementById("article").style.display = "none";
+    document.getElementById("preview").style.display = "none";
+    document.body.style.overflow = "";
+
+    currentPreviewId = null;
+    currentId = null;
+
+    alert("記事を削除しました");
+
+  } catch (error) {
+    console.error(error);
+    alert("削除できませんでした。Firebaseのルールを確認してください。");
+  }
+}
+
+// =====================================
+// 編集画面
+// =====================================
+
+function openEditor() {
+  if (!checkPassword("パスワードを入力してください")) return;
+
+  document.getElementById("editor").style.display = "block";
+  newWork();
+}
+
+function closeEditor() {
+  document.getElementById("editor").style.display = "none";
+}
+
+// =====================================
+// 編集一覧
+// =====================================
+
+function renderEditorList() {
+  const area = document.getElementById("editorList");
+  area.innerHTML = "";
+
+  works.forEach(work => {
+    const button = document.createElement("button");
+
+    button.textContent =
+      (work.visibility === "private" ? "🔒 " : "🌐 ") +
+      (work.title || "タイトルなし");
+
+    if (work.id === currentId) {
+      button.classList.add("selected");
+    }
+
+    // 既存作品を選ぶときもパスワード確認
+    button.onclick = () => {
+      if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
+        return;
+      }
+      editWork(work.id, true);
+    };
+
+    area.appendChild(button);
+  });
+}
+
+// =====================================
+// 新規作成
+// =====================================
+
+function newWork() {
+  currentId = null;
+  thumbnailData = "";
+  savedRange = null;
+
+  document.getElementById("titleInput").value = "";
+  document.getElementById("overviewInput").value = "";
+  document.getElementById("visibilitySelect").value = "public";
+  bodyEditor.innerHTML = "";
+
+  document.getElementById("thumbnailFile").value = "";
+  document.getElementById("bodyImageFile").value = "";
+
+  const preview = document.getElementById("thumbnailPreview");
+  preview.removeAttribute("src");
+  preview.style.display = "none";
+
+  document.getElementById("saveStatus").textContent = "";
+
+  renderEditorList();
+}
+
+// =====================================
+// 既存作品を編集
+// =====================================
+
+function editWork(id, authorized = false) {
+  const work = works.find(w => w.id === id);
+  if (!work) return;
+
+  // 認証を経由していない直接呼び出しを防ぐ
+  if (!authorized) {
+    if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
+      return;
+    }
+  }
+
+  currentId = id;
+  thumbnailData = work.thumbnail || "";
+  savedRange = null;
+
+  document.getElementById("titleInput").value =
+    work.title || "";
+
+  document.getElementById("overviewInput").value =
+    work.overview || "";
+
+  document.getElementById("visibilitySelect").value =
+    work.visibility === "private" ? "private" : "public";
+
+  bodyEditor.innerHTML = work.content || "";
+
+  document.getElementById("thumbnailFile").value = "";
+  document.getElementById("bodyImageFile").value = "";
+
+  const preview = document.getElementById("thumbnailPreview");
+
+  if (thumbnailData) {
+    preview.src = thumbnailData;
+    preview.style.display = "block";
+  } else {
+    preview.removeAttribute("src");
+    preview.style.display = "none";
+  }
+
+  document.getElementById("saveStatus").textContent = "";
+
+  renderEditorList();
+}
+
+// =====================================
+// 画像を最大1MBに圧縮する
+// =====================================
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("画像ファイルを選択してください。"));
+      return;
+    }
+
+    const objectURL = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = async () => {
+      URL.revokeObjectURL(objectURL);
+
+      try {
+        const originalWidth = img.naturalWidth;
+        const originalHeight = img.naturalHeight;
+
+        if (!originalWidth || !originalHeight) {
+          throw new Error("画像を読み込めませんでした。");
+        }
+
+        const initialScale = Math.min(
+          1,
+          2400 / Math.max(originalWidth, originalHeight)
+        );
+
+        const baseWidth = Math.max(
+          1,
+          Math.round(originalWidth * initialScale)
+        );
+
+        const baseHeight = Math.max(
+          1,
+          Math.round(originalHeight * initialScale)
+        );
+
+        for (let attempt = 0; attempt < 18; attempt++) {
+          const scale = Math.pow(
+            0.85,
+            Math.floor(attempt / 3)
+          );
+
+          const width = Math.max(
+            1,
+            Math.round(baseWidth * scale)
+          );
+
+          const height = Math.max(
+            1,
+            Math.round(baseHeight * scale)
+          );
+
+          const qualityList = [0.85, 0.75, 0.65];
+          const quality = qualityList[attempt % 3];
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const blob = await new Promise(resolveBlob => {
+            canvas.toBlob(
+              resolveBlob,
+              "image/webp",
+              quality
+            );
+          });
+
+          if (!blob) {
+            throw new Error("画像を圧縮できませんでした。");
+          }
+
+          if (blob.size <= MAX_IMAGE_SIZE) {
+            const reader = new FileReader();
+
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () =>
+              reject(new Error("画像の読み込みに失敗しました。"));
+
+            reader.readAsDataURL(blob);
+            return;
+          }
+        }
+
+        throw new Error(
+          "画像を1MB以下にできませんでした。別の画像を選んでください。"
+        );
+
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectURL);
+      reject(new Error("画像を読み込めませんでした。"));
+    };
+
+    img.src = objectURL;
+  });
+}
+
+// =====================================
+// サムネイル画像
+// =====================================
+
+document.getElementById("thumbnailFile")
+.addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const status = document.getElementById("saveStatus");
+  status.textContent = "画像を圧縮しています...";
+
+  try {
+    const data = await compressImage(file);
+
+    thumbnailData = data;
+
+    const preview = document.getElementById("thumbnailPreview");
+    preview.src = data;
+    preview.style.display = "block";
+
+    status.textContent = "画像を準備しました。";
+
+  } catch (error) {
+    alert(error.message);
+    e.target.value = "";
+    status.textContent = "";
+  }
+});
+
+// =====================================
+// 本文のカーソル位置を記憶
+// =====================================
+
+bodyEditor.addEventListener("keyup", saveCursor);
+bodyEditor.addEventListener("mouseup", saveCursor);
+bodyEditor.addEventListener("focus", saveCursor);
+
+function saveCursor() {
+  const selection = window.getSelection();
+
+  if (selection.rangeCount) {
+    const range = selection.getRangeAt(0);
+
+    if (bodyEditor.contains(range.commonAncestorContainer)) {
+      savedRange = range.cloneRange();
+    }
+  }
+}
+
+function restoreCursor() {
+  bodyEditor.focus();
+
+  if (savedRange) {
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(savedRange);
+  }
+}
+
+// =====================================
+// 文字装飾
+// =====================================
+
+function formatText(type) {
+  restoreCursor();
+
+  if (type === "h2") {
+    document.execCommand("formatBlock", false, "h2");
+  } else if (type === "p") {
+    document.execCommand("formatBlock", false, "p");
+  } else {
+    document.execCommand(type, false, null);
+  }
+
+  saveCursor();
+}
+
+// =====================================
+// 本文に画像を挿入
+// =====================================
+
+function insertImageAtCursor(src) {
+  restoreCursor();
+
+  const img = document.createElement("img");
+  img.src = src;
+
+  const selection = window.getSelection();
+
+  if (selection.rangeCount) {
+    const range = selection.getRangeAt(0);
+
+    range.deleteContents();
+    range.insertNode(img);
+    range.setStartAfter(img);
+    range.collapse(true);
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+  } else {
+    bodyEditor.appendChild(img);
+  }
+
+  saveCursor();
+}
+
+function insertImage() {
+  saveCursor();
+  document.getElementById("bodyImageFile").click();
+}
+
+// =====================================
+// 本文画像のファイル選択
+// =====================================
+
+document.getElementById("bodyImageFile")
+.addEventListener("change", async e => {
+  const files = [...e.target.files];
+
+  for (const file of files) {
+    try {
+      document.getElementById("saveStatus").textContent =
+        "画像を圧縮しています...";
+
+      const data = await compressImage(file);
+      insertImageAtCursor(data);
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  e.target.value = "";
+  document.getElementById("saveStatus").textContent = "";
+});
+
+// =====================================
+// 本文に画像を貼り付け
+// =====================================
+
+bodyEditor.addEventListener("paste", async e => {
+  const items = [...e.clipboardData.items];
+
+  const imageItems = items.filter(item =>
+    item.type.startsWith("image/")
+  );
+
+  if (!imageItems.length) return;
+
+  e.preventDefault();
+
+  saveCursor();
+
+  for (const item of imageItems) {
+    const file = item.getAsFile();
+    if (!file) continue;
+
+    try {
+      document.getElementById("saveStatus").textContent =
+        "貼り付け画像を圧縮しています...";
+
+      const data = await compressImage(file);
+      insertImageAtCursor(data);
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  document.getElementById("saveStatus").textContent = "";
+});
+
+// =====================================
+// 作品内の画像容量を確認
+// =====================================
+
+function getDataImageBytes(dataURL) {
+  if (!dataURL || !dataURL.startsWith("data:image/")) {
+    return 0;
+  }
+
+  const base64 = dataURL.split(",")[1] || "";
+  return Math.floor(base64.length * 3 / 4);
+}
+
+function checkWorkImageSize(thumbnail, content) {
+  let total = getDataImageBytes(thumbnail);
+
+  const temp = document.createElement("div");
+  temp.innerHTML = content || "";
+
+  const images = [...temp.querySelectorAll("img")];
+
+  for (const img of images) {
+    const size = getDataImageBytes(img.getAttribute("src"));
+
+    if (size > MAX_IMAGE_SIZE) {
+      throw new Error("1MBを超える画像があります。画像を入れ直してください。");
+    }
+
+    total += size;
+  }
+
+  if (total > MAX_WORK_IMAGE_SIZE) {
+    throw new Error(
+      "この作品の画像合計が6MBを超えています。画像を減らすか、小さくしてください。"
+    );
+  }
+}
+
+// =====================================
+// 保存
+// =====================================
+
+async function saveWork() {
+  const title = document.getElementById("titleInput")
+    .value.trim();
+
+  if (!title) {
+    alert("タイトルを入力してください");
+    return;
+  }
+
+  const overview = document.getElementById("overviewInput")
+    .value.trim();
+
+  const content = bodyEditor.innerHTML;
+
+  const temp = document.createElement("div");
+  temp.innerHTML = content;
+
+  const summary = temp.innerText
+    .replace(/\s+/g, " ")
+    .slice(0, 70);
+
+  const saveButton = document.getElementById("saveButton");
+  const status = document.getElementById("saveStatus");
+
+  saveButton.disabled = true;
+  saveButton.textContent = "保存中...";
+  status.textContent = "容量を確認しています...";
+
+  try {
+    checkWorkImageSize(thumbnailData, content);
+
+    const id = currentId || worksRef.push().key;
+    const oldWork = works.find(w => w.id === id);
+
+    const work = {
+      title,
+      overview,
+      thumbnail: thumbnailData,
+      content,
+      summary,
+      visibility: document.getElementById("visibilitySelect").value,
+      createdAt: oldWork?.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+
+    const dataSize = new Blob([
+      JSON.stringify(work)
+    ]).size;
+
+    if (dataSize > 12 * 1024 * 1024) {
+      throw new Error(
+        "作品データが大きすぎます。画像を減らしてください。"
+      );
+    }
+
+    status.textContent = "Firebaseに保存しています...";
+
+    await worksRef.child(id).set(work);
+
+    currentId = id;
+
+    works = works.filter(w => w.id !== id);
+    works.unshift({ ...work, id });
+
+    renderWorks();
+    renderEditorList();
+    editWork(id, true);
+
+    status.textContent = "保存しました。";
+    alert("保存しました");
+
+  } catch (error) {
+    console.error(error);
+
+    alert(
+      error.message ||
+      "保存できませんでした。Firebaseの設定を確認してください。"
+    );
+
+    status.textContent = "保存に失敗しました。";
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "保存";
+  }
+}
+
+// =====================================
+// 削除
+// =====================================
+
+async function deleteWork() {
+  if (currentId === null) {
+    alert("削除する作品を選択してください");
+    return;
+  }
+
+  if (!checkPassword("作品を削除するためのパスワードを入力してください")) {
+    return;
+  }
+
+  if (!confirm("この作品を削除しますか？")) return;
+
+  try {
+    await worksRef.child(currentId).remove();
+
+    currentId = null;
+    newWork();
+
+    alert("削除しました");
+
+  } catch (error) {
+    console.error(error);
+    alert("削除できませんでした。Firebaseのルールを確認してください。");
+  }
+}
+</script>
+
+</body>
+</html>
