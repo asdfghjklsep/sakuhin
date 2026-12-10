@@ -133,7 +133,6 @@ main {
   padding: 0 25px;
 }
 
-/* 非公開作品のプレビューは小さくする */
 #preview.private-preview .preview-content {
   max-width: 620px;
   margin-top: 25px;
@@ -299,8 +298,15 @@ label {
   max-height: 160px;
   object-fit: contain;
   display: none;
-  margin: 10px 0 20px;
+  margin: 10px 0 10px;
   background: #eee;
+}
+
+/* サムネイル削除ボタン */
+#removeThumbnailButton {
+  display: none;
+  background: #c44;
+  margin: 0 0 20px;
 }
 
 #editorList {
@@ -336,6 +342,13 @@ label {
   height: auto;
   display: block;
   margin: 15px auto;
+  cursor: pointer;
+}
+
+/* 選択中の本文画像 */
+#bodyEditor img.selected-body-image {
+  outline: 3px solid #2676bb;
+  outline-offset: 3px;
 }
 
 .toolbar {
@@ -345,6 +358,7 @@ label {
   margin: 10px 0;
 }
 .toolbar button { background: #777; }
+.toolbar .remove-image-button { background: #c44; }
 
 .editor-buttons {
   display: flex;
@@ -451,6 +465,7 @@ label {
     <label>サムネイル画像（1枚最大1MB）</label>
     <input type="file" id="thumbnailFile" accept="image/*">
     <img id="thumbnailPreview" alt="サムネイルプレビュー">
+    <button type="button" id="removeThumbnailButton" onclick="removeThumbnail()">サムネイル画像を削除</button>
 
     <label>作品概要</label>
     <textarea id="overviewInput" placeholder="作品の内容や特徴などを入力してください"></textarea>
@@ -468,7 +483,12 @@ label {
       <button onclick="formatText('h2')">見出し</button>
       <button onclick="formatText('p')">本文</button>
       <button onclick="insertImage()">画像を挿入</button>
+      <button class="remove-image-button" onclick="removeSelectedImage()">選択した画像を削除</button>
     </div>
+
+    <p style="font-size:13px;color:#888">
+      削除したい画像をクリックして選択してから、削除ボタンを押してください。
+    </p>
 
     <div id="bodyEditor" contenteditable="true"></div>
 
@@ -526,6 +546,7 @@ let currentId = null;
 let thumbnailData = "";
 let currentPreviewId = null;
 let savedRange = null;
+let selectedBodyImage = null;
 
 const bodyEditor = document.getElementById("bodyEditor");
 
@@ -650,7 +671,6 @@ function showPreview(id) {
   const preview = document.getElementById("preview");
   const image = document.getElementById("previewImage");
 
-  // 非公開作品の場合だけ小さいプレビューにする
   preview.classList.toggle(
     "private-preview",
     work.visibility === "private"
@@ -691,12 +711,10 @@ function openPreviewArticle() {
   const work = works.find(w => w.id === currentPreviewId);
   if (!work) return;
 
-  // 非公開作品は「記事を読む」を押したときだけ確認
   if (
     work.visibility === "private" &&
     !checkPassword("この記事を読むためのパスワードを入力してください")
   ) {
-    // パスワードが違ってもプレビュー画面を維持する
     document.getElementById("preview").style.display = "block";
     return;
   }
@@ -714,9 +732,7 @@ function editPreviewWork() {
 
   const id = currentPreviewId;
 
-  // 既存作品の編集にはパスワードが必要
   if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
-    // 間違えた場合もプレビュー画面に戻れる
     document.getElementById("preview").style.display = "block";
     return;
   }
@@ -827,7 +843,6 @@ function renderEditorList() {
       button.classList.add("selected");
     }
 
-    // 既存作品を選ぶときもパスワード確認
     button.onclick = () => {
       if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
         return;
@@ -847,6 +862,7 @@ function newWork() {
   currentId = null;
   thumbnailData = "";
   savedRange = null;
+  selectedBodyImage = null;
 
   document.getElementById("titleInput").value = "";
   document.getElementById("overviewInput").value = "";
@@ -859,6 +875,8 @@ function newWork() {
   const preview = document.getElementById("thumbnailPreview");
   preview.removeAttribute("src");
   preview.style.display = "none";
+
+  document.getElementById("removeThumbnailButton").style.display = "none";
 
   document.getElementById("saveStatus").textContent = "";
 
@@ -873,7 +891,6 @@ function editWork(id, authorized = false) {
   const work = works.find(w => w.id === id);
   if (!work) return;
 
-  // 認証を経由していない直接呼び出しを防ぐ
   if (!authorized) {
     if (!checkPassword("この記事を編集するためのパスワードを入力してください")) {
       return;
@@ -883,6 +900,7 @@ function editWork(id, authorized = false) {
   currentId = id;
   thumbnailData = work.thumbnail || "";
   savedRange = null;
+  selectedBodyImage = null;
 
   document.getElementById("titleInput").value =
     work.title || "";
@@ -903,14 +921,81 @@ function editWork(id, authorized = false) {
   if (thumbnailData) {
     preview.src = thumbnailData;
     preview.style.display = "block";
+    document.getElementById("removeThumbnailButton").style.display = "inline-block";
   } else {
     preview.removeAttribute("src");
     preview.style.display = "none";
+    document.getElementById("removeThumbnailButton").style.display = "none";
   }
 
   document.getElementById("saveStatus").textContent = "";
 
   renderEditorList();
+}
+
+// =====================================
+// サムネイル画像を削除
+// =====================================
+
+function removeThumbnail() {
+  if (!thumbnailData) return;
+
+  if (!confirm("サムネイル画像を削除しますか？")) return;
+
+  thumbnailData = "";
+
+  const preview = document.getElementById("thumbnailPreview");
+  preview.removeAttribute("src");
+  preview.style.display = "none";
+
+  document.getElementById("thumbnailFile").value = "";
+  document.getElementById("removeThumbnailButton").style.display = "none";
+
+  document.getElementById("saveStatus").textContent =
+    "サムネイル画像を削除しました。保存すると反映されます。";
+}
+
+// =====================================
+// 本文画像の選択・削除
+// =====================================
+
+bodyEditor.addEventListener("click", e => {
+  if (e.target.tagName === "IMG") {
+    selectBodyImage(e.target);
+  } else {
+    clearSelectedBodyImage();
+  }
+});
+
+function selectBodyImage(img) {
+  clearSelectedBodyImage();
+
+  selectedBodyImage = img;
+  img.classList.add("selected-body-image");
+}
+
+function clearSelectedBodyImage() {
+  if (selectedBodyImage) {
+    selectedBodyImage.classList.remove("selected-body-image");
+  }
+
+  selectedBodyImage = null;
+}
+
+function removeSelectedImage() {
+  if (!selectedBodyImage || !bodyEditor.contains(selectedBodyImage)) {
+    alert("削除する画像をクリックして選択してください。");
+    return;
+  }
+
+  if (!confirm("選択した画像を削除しますか？")) return;
+
+  selectedBodyImage.remove();
+  selectedBodyImage = null;
+  savedRange = null;
+
+  document.getElementById("saveStatus").textContent =
+    "画像を削除しました。保存すると反映されます。";
 }
 
 // =====================================
@@ -1041,6 +1126,9 @@ document.getElementById("thumbnailFile")
     const preview = document.getElementById("thumbnailPreview");
     preview.src = data;
     preview.style.display = "block";
+
+    document.getElementById("removeThumbnailButton").style.display =
+      "inline-block";
 
     status.textContent = "画像を準備しました。";
 
